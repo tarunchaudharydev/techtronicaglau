@@ -25,3 +25,23 @@ For deployment steps, use the [backend migration runbook](https://github.com/tar
 ### Read receipts and personal activity
 
 Each notification receipt stores the matching `public.profiles.id`, which is the application identity used for Clerk sign-ins. The receipt foreign key and the `private.current_profile_id()` row-level security checks use the same profile identity, so Clerk-only users can save read status without an `auth.users` row. Members can also read only their own meeting attendance rows and the meeting session details for those rows; this supplies the private latest-activity list on their account page.
+
+## Check notification audiences locally
+
+Follow the [isolated test setup](testing.md) first. Use a Clerk development instance and a disposable non-production database. Stop if either points to production.
+
+1. Register fictional accounts through local sign-up in separate browser profiles. In the test fixtures, give one publisher `content.manage`. Prepare four readers as listed below. Keep the nonmember signed in so the check distinguishes membership from sign-in.
+2. From `/manage/notifications`, publish two announcements with distinct titles such as `QA-17 all` and `QA-17 members`, an internal link to `/` and the audiences below. Use a fresh prefix for each run.
+3. Open the bell in each reader session, then refresh. Compare both titles with the expected feed access. Record the reader role and any mismatch.
+
+| Test reader | everyone | society_members |
+| --- | --- | --- |
+| Society Admin | Visible | Visible |
+| Active society member in club A | Visible | Visible |
+| Active society member outside club A | Visible | Visible |
+| Signed-in nonmember without admin rights | Hidden | Hidden |
+
+The feed itself requires membership or Society Admin access. The [publish action](../app/manage/notifications/actions.ts) has no club-only audience. Record that case as unsupported. Naming a club in the title does not restrict delivery.
+
+4. Mark one notice read as the club A member. Confirm it remains unread for the other member.
+5. Restore the disposable database snapshot from before the run, remove the test users from the development instance and close their sessions. Check that neither test title remains.
